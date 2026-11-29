@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>අනාගතයට අත්වැලක් — පරිත්‍යාග කළමනාකරණ පද්ධතිය</title>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --success: #16a34a;
+    }
+    * { box-sizing: border-box; font-family: "Noto Sans Sinhala", system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 48px; }
+    .header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff; padding: 20px 16px; box-shadow: 0 4px 14px rgba(15,23,42,0.12);
+    }
+    .header-inner { max-width: 960px; margin: 0 auto; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .badge { background: rgba(255,255,255,0.18); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .btn {
+      border: none; border-radius: 10px; padding: 10px 14px; font-size: 14px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: 0.15s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-wa { background: #16a34a; color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost { background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.3); }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+
+    .container { max-width: 960px; margin: 18px auto 0; padding: 0 14px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 18px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+    }
+    .card-title { margin: 0 0 12px; font-size: 17px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; }
+    .stat-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 12px; text-align: center; }
+    .stat-num { font-size: 22px; font-weight: 800; color: var(--primary); }
+    .stat-label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; color: #334155; }
+    .field input, .field textarea, .field select {
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; background: #fff;
+    }
+
+    .items-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 10px; }
+    .item-card { border: 1px solid var(--border); border-radius: 14px; padding: 12px; background: #fafbfc; }
+    .item-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; margin-bottom: 8px; }
+    .presets { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+    .preset-btn {
+      padding: 4px 9px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .preset-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .qty-row { display: flex; align-items: center; gap: 6px; }
+    .qty-btn {
+      width: 34px; height: 34px; border-radius: 8px; border: 1px solid #cbd5e1;
+      background: #fff; font-size: 18px; font-weight: 700; cursor: pointer;
+    }
+    .qty-input { width: 76px !important; text-align: center; font-weight: 700; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f8fafc; font-weight: 700; }
+
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .tab-btn { padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border); background: #fff; font-weight: 600; cursor: pointer; }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .hidden { display: none !important; }
+    .status-msg { font-size: 13px; padding: 10px 12px; border-radius: 10px; margin-top: 10px; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .link-box { background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 10px; padding: 10px; font-size: 12px; word-break: break-all; margin-top: 8px; }
+  </style>
+</head>
+<body>
+
+  <header class="header" id="mainHeader">
+    <div class="header-inner">
+      <div class="top-bar">
+        <span class="badge" id="modeBadge">පරිත්‍යාග පෝරමය</span>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-wa btn-sm" onclick="shareCurrentProgramWhatsApp()">WhatsApp Share</button>
+          <button class="btn btn-ghost btn-sm" id="adminBtn" onclick="openAdminLogin()">Admin Panel</button>
+          <button class="btn btn-ghost btn-sm hidden" id="exitAdminBtn" onclick="exitAdminMode()">Exit Admin</button>
+        </div>
+      </div>
+      <h1 id="progTitle" style="margin:0 0 6px; font-size:21px;">පූරණය වෙමින් පවතී...</h1>
+      <p id="progDesc" style="margin:0; font-size:13px; opacity:0.92;"></p>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="loadingBox" class="card">දත්ත ලබා ගනිමින් පවතී...</div>
+
+    <!-- DONOR VIEW (Single Program View) -->
+    <div id="donorView" class="hidden">
+      <div class="card">
+        <div class="card-title">
+          <span>සම්පූර්ණ එකතුව (Total Summary)</span>
+          <button class="btn btn-wa btn-sm" onclick="sendSummaryToWhatsApp()">WhatsApp Summary</button>
+        </div>
+        <div class="summary-grid" id="donorSummaryGrid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>ඔබට ලබා දිය හැකි පරිත්‍යාග ඇතුළත් කරන්න</span></div>
+        <div class="form-grid">
+          <div class="field">
+            <label>සම්පූර්ණ නම *</label>
+            <input type="text" id="donorName" placeholder="උදා: සුරංග" />
+          </div>
+          <div class="field">
+            <label>දුරකථන / WhatsApp අංකය *</label>
+            <input type="tel" id="donorPhone" placeholder="07X XXX XXXX" />
+          </div>
+        </div>
+
+        <div class="items-list" id="donorItemsList"></div>
+
+        <div class="field" style="margin-top:12px;">
+          <label>අමතර සටහනක් (ඇත්නම්)</label>
+          <input type="text" id="donorNote" placeholder="උදා: ලබන සතියේ ලබා දිය හැක" />
+        </div>
+
+        <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="submitDonation(false)">Save Donation</button>
+          <button class="btn btn-wa" onclick="submitDonation(true)">Save & Send WhatsApp</button>
+        </div>
+        <div id="donorFeedback" class="status-msg hidden"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>මෙම වැඩසටහනට සේව් වී ඇති පරිත්‍යාග ලැයිස්තුව</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>නම</th>
+                <th>දුරකථන/WhatsApp</th>
+                <th>පරිත්‍යාග විස්තරය</th>
+              </tr>
+            </thead>
+            <tbody id="donorEntriesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADMIN VIEW -->
+    <div id="adminView" class="hidden">
+      <div class="tabs">
+        <button class="tab-btn active" id="tabProgramsBtn" onclick="switchAdminTab('programs')">වැඩසටහන් (Programs)</button>
+        <button class="tab-btn" id="tabDonationsBtn" onclick="switchAdminTab('donations')">පරිත්‍යාග වාර්තා (Donations)</button>
+      </div>
+
+      <!-- ADMIN TAB 1: PROGRAMS & ITEMS -->
+      <div id="adminProgramsTab">
+        <div class="card">
+          <div class="card-title">
+            <span id="progFormTitle">නව වැඩසටහනක් එක් කරන්න</span>
+            <button class="btn btn-outline btn-sm" onclick="resetProgramForm()">Clear Form</button>
+          </div>
+          <input type="hidden" id="editProgId" />
+          <div class="form-grid">
+            <div class="field">
+              <label>වැඩසටහනේ නම / මාතෘකාව *</label>
+              <input type="text" id="inpProgTitle" placeholder="උදා: අනාගතයට අත්වැලක් / වෛද්‍යාධාර එකතු කිරීම" />
+            </div>
+            <div class="field">
+              <label>තේමා වර්ණය (Theme Color)</label>
+              <input type="color" id="inpProgColor" value="#0f766e" style="height:42px; padding:4px;" />
+            </div>
+          </div>
+          <div class="field" style="margin-top:10px;">
+            <label>කෙටි විස්තරය</label>
+            <textarea id="inpProgDesc" rows="2" placeholder="වැඩසටහන පිළිබඳ කෙටි විස්තරය..."></textarea>
+          </div>
+
+          <div style="margin-top:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <label style="font-weight:700; font-size:14px;">මෙම වැඩසටහනේ අයිතම (Items)</label>
+              <button class="btn btn-outline btn-sm" onclick="addBuilderItemRow()">+ අයිතමයක් එක් කරන්න</button>
+            </div>
+            <div id="itemBuilderList" style="display:flex; flex-direction:column; gap:8px;"></div>
+          </div>
+
+          <div style="margin-top:14px;">
+            <button class="btn btn-primary" onclick="saveProgramFromAdmin()">Save Program</button>
+          </div>
+          <div id="adminFeedback" class="status-msg hidden"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>පවතින වැඩසටහන් සහ ඒවායේ Link</span></div>
+          <div id="adminProgramsList" style="display:flex; flex-direction:column; gap:12px;"></div>
+        </div>
+      </div>
+
+      <!-- ADMIN TAB 2: DONATIONS & SUMMARY -->
+      <div id="adminDonationsTab" class="hidden">
+        <div class="card">
+          <div class="card-title">
+            <span>වැඩසටහන තෝරන්න</span>
+          </div>
+          <select id="adminFilterProgSelect" onchange="renderAdminDonations()"></select>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>සම්පූර්ණ එකතුව (Total Summary)</span>
+            <button class="btn btn-wa btn-sm" onclick="sendAdminSummaryToWhatsApp()">WhatsApp Summary</button>
+          </div>
+          <div class="summary-grid" id="adminSummaryGrid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>පරිත්‍යාගශීලීන්ගේ ලැයිස්තුව</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>නම</th>
+                  <th>දුරකථන</th>
+                  <th>WhatsApp</th>
+                  <th>අයිතම ප්‍රමාණ</th>
+                  <th>සටහන</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="adminDonationsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ඔබේ Google Apps Script Web App URL එක මෙහි ඇතුළත් කරන්න
+    const SCRIPT_URL = "PASTE_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE";
+    const ADMIN_PIN = "40218";
+
+    let state = {
+      programs: [],
+      donations: [],
+      activeProgramId: null,
+      isAdmin: false,
+      draftQuantities: {}
+    };
+
+    function getUrlProgramId() {
+      const params = new URLSearchParams(window.location.search);
+      return params.get("program") || "";
+    }
+
+    function getProgramLink(progId) {
+      const url = new URL(window.location.href);
+      url.searchParams.set("program", progId);
+      return url.toString();
+    }
+
+    function applyThemeColor(hex) {
+      const color = hex || "#0f766e";
+      document.documentElement.style.setProperty("--primary", color);
+      document.documentElement.style.setProperty("--primary-dark", color);
+    }
+
+    async function loadData() {
+      document.getElementById("loadingBox").classList.remove("hidden");
+      const urlProg = getUrlProgramId();
+
+      try {
+        const res = await fetch(`${SCRIPT_URL}?action=getAll`);
+        const data = await res.json();
+        if (data.ok) {
+          state.programs = data.programs || [];
+          state.donations = data.donations || [];
+        }
+      } catch (err) {
+        console.error(err);
+      }
+
+      document.getElementById("loadingBox").classList.add("hidden");
+
+      if (urlProg) {
+        const found = state.programs.find(p => String(p.id) === String(urlProg));
+        state.activeProgramId = found ? found.id : (state.programs[0] ? state.programs[0].id : null);
+      } else {
+        state.activeProgramId = state.programs[0] ? state.programs[0].id : null;
+      }
+
+      renderView();
+    }
+
+    function renderView() {
+      const prog = state.programs.find(p => String(p.id) === String(state.activeProgramId));
+      if (prog) {
+        document.getElementById("progTitle").textContent = prog.title;
+        document.getElementById("progDesc").textContent = prog.description || "";
+        applyThemeColor(prog.themeColor);
+      } else {
+        document.getElementById("progTitle").textContent = "වැඩසටහනක් සොයාගත නොහැක";
+        document.getElementById("progDesc").textContent = "";
+      }
+
+      if (state.isAdmin) {
+        document.getElementById("modeBadge").textContent = "Admin Panel";
+        document.getElementById("adminBtn").classList.add("hidden");
+        document.getElementById("exitAdminBtn").classList.remove("hidden");
+        document.getElementById("donorView").classList.add("hidden");
+        document.getElementById("adminView").classList.remove("hidden");
+        renderAdminPrograms();
+        renderAdminFilterSelect();
+        renderAdminDonations();
+      } else {
+        document.getElementById("modeBadge").textContent = "පරිත්‍යාග පෝරමය";
+        document.getElementById("adminBtn").classList.remove("hidden");
+        document.getElementById("exitAdminBtn").classList.add("hidden");
+        document.getElementById("adminView").classList.add("hidden");
+        document.getElementById("donorView").classList.remove("hidden");
+        renderDonorView(prog);
+      }
+    }
+
+    function computeTotals(prog, donationsForProg) {
+      const totals = {};
+      (prog && prog.items ? prog.items : []).forEach(it => {
+        totals[it.id] = { name: it.name, emoji: it.emoji || "📦", count: 0 };
+      });
+      donationsForProg.forEach(d => {
+        const q = d.quantities || {};
+        Object.keys(q).forEach(itemId => {
+          const val = Number(q[itemId]) || 0;
+          if (!totals[itemId]) {
+            totals[itemId] = { name: itemId, emoji: "📦", count: 0 };
+          }
+          totals[itemId].count += val;
+        });
+      });
+      return totals;
+    }
+
+    function renderDonorView(prog) {
+      const progDonations = state.donations.filter(d => String(d.programId) === String(prog ? prog.id : ""));
+      const totals = computeTotals(prog, progDonations);
+
+      let sumHtml = `
+        <div class="stat-box">
+          <div class="stat-num">${progDonations.length}</div>
+          <div class="stat-label">පරිත්‍යාගශීලීන්</div>
+        </div>
+      `;
+      Object.values(totals).forEach(t => {
+        sumHtml += `
+          <div class="stat-box">
+            <div class="stat-num">${t.count}</div>
+            <div class="stat-label">${t.emoji} ${t.name}</div>
+          </div>
+        `;
+      });
+      document.getElementById("donorSummaryGrid").innerHTML = sumHtml;
+
+      const items = (prog && prog.items) ? prog.items : [];
+      const presets = [5, 10, 20, 50];
+      document.getElementById("donorItemsList").innerHTML = items.map(it => {
+        const curVal = Number(state.draftQuantities[it.id]) || 0;
+        const presetBtns = presets.map(p => `
+          <button type="button" class="preset-btn ${curVal === p ? "active" : ""}" onclick="setDraftQty('${it.id}', ${p})">${p}</button>
+        `).join("");
+        return `
+          <div class="item-card">
+            <div class="item-top">
+              <span>${it.emoji || "📦"} ${it.name}</span>
+            </div>
+            <div class="presets">${presetBtns}</div>
+            <div class="qty-row">
+              <button type="button" class="qty-btn" onclick="stepDraftQty('${it.id}', -1)">-</button>
+              <input type="number" min="0" class="qty-input" id="qty_${it.id}" value="${curVal}" oninput="onManualQtyInput('${it.id}', this.value)" />
+              <button type="button" class="qty-btn" onclick="stepDraftQty('${it.id}', 1)">+</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const tbody = document.getElementById("donorEntriesBody");
+      if (progDonations.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--muted);">තවම පරිත්‍යාග ඇතුළත් කර නැත.</td></tr>`;
+      } else {
+        tbody.innerHTML = progDonations.map((d, idx) => {
+          const parts = [];
+          (items || []).forEach(it => {
+            const c = Number((d.quantities || {})[it.id]) || 0;
+            if (c > 0) parts.push(`${it.name}: ${c}`);
+          });
+          return `
+            <tr>
+              <td>${idx + 1}</td>
+              <td><strong>${escapeHtml(d.donorName)}</strong></td>
+              <td>${escapeHtml(d.whatsapp || d.phone || "")}</td>
+              <td>${escapeHtml(parts.join(", ") || "-")}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+    }
+
+    function setDraftQty(itemId, val) {
+      state.draftQuantities[itemId] = Math.max(0, Number(val) || 0);
+      renderDonorView(state.programs.find(p => String(p.id) === String(state.activeProgramId)));
+    }
+
+    function stepDraftQty(itemId, delta) {
+      const cur = Number(state.draftQuantities[itemId]) || 0;
+      setDraftQty(itemId, cur + delta);
+    }
+
+    function onManualQtyInput(itemId, val) {
+      state.draftQuantities[itemId] = Math.max(0, Number(val) || 0);
+    }
+
+    function buildSummaryMessage(prog, progDonations, latestDonor) {
+      const totals = computeTotals(prog, progDonations);
+      const lines = [];
+      lines.push(`*${prog ? prog.title : "පරිත්‍යාග වැඩසටහන"}*`);
+      lines.push(`සම්පූර්ණ එකතුව (Total Summary):`);
+      lines.push(`• පරිත්‍යාගශීලීන් ගණන: ${progDonations.length}`);
+      Object.values(totals).forEach(t => {
+        lines.push(`• ${t.name}: ${t.count}`);
+      });
+
+      if (latestDonor) {
+        const dParts = [];
+        ((prog && prog.items) || []).forEach(it => {
+          const c = Number((latestDonor.quantities || {})[it.id]) || 0;
+          if (c > 0) dParts.push(`${it.name} - ${c}`);
+        });
+        lines.push(``);
+        lines.push(`නව පරිත්‍යාගය: *${latestDonor.donorName}* (${latestDonor.whatsapp || latestDonor.phone})`);
+        if (dParts.length) lines.push(`ලබා දෙන ද්‍රව්‍ය: ${dParts.join(", ")}`);
+      }
+
+      if (prog) {
+        lines.push(``);
+        lines.push(`සම්බන්ධ වීමට / දත්ත ඇතුළත් කිරීමට Link එක:`);
+        lines.push(getProgramLink(prog.id));
+      }
+      return lines.join("\n");
+    }
+
+    async function submitDonation(openWaAfter) {
+      const name = document.getElementById("donorName").value.trim();
+      const phone = document.getElementById("donorPhone").value.trim();
+      const note = document.getElementById("donorNote").value.trim();
+      const prog = state.programs.find(p => String(p.id) === String(state.activeProgramId));
+
+      if (!prog) return alert("වැඩසටහනක් තෝරාගෙන නැත.");
+      if (!name || !phone) return alert("කරුණාකර ඔබගේ නම සහ දුරකථන/WhatsApp අංකය ඇතුළත් කරන්න.");
+
+      const quantities = {};
+      let hasAny = false;
+      (prog.items || []).forEach(it => {
+        const val = Number(state.draftQuantities[it.id]) || 0;
+        if (val > 0) {
+          quantities[it.id] = val;
+          hasAny = true;
+        }
+      });
+
+      if (!hasAny) return alert("කරුණාකර අවම වශයෙන් එක් අයිතමයක හෝ ප්‍රමාණයක් ඇතුළත් කරන්න.");
+
+      const newDonation = {
+        id: "DON_" + Date.now(),
+        programId: prog.id,
+        donorName: name,
+        phone: phone,
+        whatsapp: phone,
+        quantities,
+        note
+      };
+
+      await fetch(SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "addDonation", donation: newDonation })
+      });
+
+      state.donations.push(newDonation);
+      state.draftQuantities = {};
+      document.getElementById("donorName").value = "";
+      document.getElementById("donorPhone").value = "";
+      document.getElementById("donorNote").value = "";
+
+      const fb = document.getElementById("donorFeedback");
+      fb.textContent = "ඔබගේ පරිත්‍යාගය සාර්ථකව සේව් කරන ලදී!";
+      fb.classList.remove("hidden");
+
+      renderDonorView(prog);
+
+      if (openWaAfter) {
+        const progDonations = state.donations.filter(d => String(d.programId) === String(prog.id));
+        const msg = buildSummaryMessage(prog, progDonations, newDonation);
+        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
+      }
+    }
+
+    function sendSummaryToWhatsApp() {
+      const prog = state.programs.find(p => String(p.id) === String(state.activeProgramId));
+      const progDonations = state.donations.filter(d => String(d.programId) === String(prog ? prog.id : ""));
+      const msg = buildSummaryMessage(prog, progDonations, null);
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
+    }
+
+    function shareCurrentProgramWhatsApp() {
+      const prog = state.programs.find(p => String(p.id) === String(state.activeProgramId));
+      if (!prog) return;
+      const msg = `*${prog.title}*\n${prog.description || ""}\n\nපහත Link එක මඟින් ඔබගේ පරිත්‍යාග විස්තර ඇතුළත් කරන්න:\n${getProgramLink(prog.id)}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
+    }
+
+    // ADMIN FUNCTIONS
+    function openAdminLogin() {
+      const pin = prompt("Admin මුරපදය ඇතුළත් කරන්න:");
+      if (pin === null) return;
+      if (pin === ADMIN_PIN) {
+        state.isAdmin = true;
+        renderView();
+      } else {
+        alert("වැරදි මුරපදයකි!");
+      }
+    }
+
+    function exitAdminMode() {
+      state.isAdmin = false;
+      renderView();
+    }
+
+    function switchAdminTab(tab) {
+      document.getElementById("tabProgramsBtn").classList.toggle("active", tab === "programs");
+      document.getElementById("tabDonationsBtn").classList.toggle("active", tab === "donations");
+      document.getElementById("adminProgramsTab").classList.toggle("hidden", tab !== "programs");
+      document.getElementById("adminDonationsTab").classList.toggle("hidden", tab !== "donations");
+    }
+
+    function resetProgramForm() {
+      document.getElementById("editProgId").value = "";
+      document.getElementById("progFormTitle").textContent = "නව වැඩසටහනක් එක් කරන්න";
+      document.getElementById("inpProgTitle").value = "";
+      document.getElementById("inpProgColor").value = "#0f766e";
+      document.getElementById("inpProgDesc").value = "";
+      document.getElementById("itemBuilderList").innerHTML = "";
+      addBuilderItemRow({ id: "item_" + Date.now(), name: "පොත් (Books)", emoji: "📘" });
+    }
+
+    function addBuilderItemRow(item = {}) {
+      const id = item.id || ("item_" + Date.now() + "_" + Math.floor(Math.random() * 100));
+      const div = document.createElement("div");
+      div.className = "builder-row";
+      div.style.cssText = "display:flex; gap:8px; align-items:center;";
+      div.dataset.itemId = id;
+      div.innerHTML = `
+        <input type="text" class="b-emoji" value="${escapeHtml(item.emoji || "📦")}" style="width:62px; text-align:center;" />
+        <input type="text" class="b-name" value="${escapeHtml(item.name || "")}" placeholder="අයිතමයේ නම (උදා: පොත්)" style="flex:1;" />
+        <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">Delete</button>
+      `;
+      document.getElementById("itemBuilderList").appendChild(div);
+    }
+
+    async function saveProgramFromAdmin() {
+      const title = document.getElementById("inpProgTitle").value.trim();
+      if (!title) return alert("කරුණාකර වැඩසටහනේ නම ඇතුළත් කරන්න.");
+
+      const existingId = document.getElementById("editProgId").value;
+      const progId = existingId || ("PROG_" + Date.now());
+      const themeColor = document.getElementById("inpProgColor").value;
+      const description = document.getElementById("inpProgDesc").value.trim();
+
+      const items = [];
+      document.querySelectorAll("#itemBuilderList .builder-row").forEach(row => {
+        const name = row.querySelector(".b-name").value.trim();
+        const emoji = row.querySelector(".b-emoji").value.trim() || "📦";
+        if (name) {
+          items.push({ id: row.dataset.itemId, name, emoji });
+        }
+      });
+
+      const progObj = { id: progId, title, themeColor, description, items };
+
+      await fetch(SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "saveProgram", program: progObj })
+      });
+
+      const idx = state.programs.findIndex(p => String(p.id) === String(progId));
+      if (idx >= 0) state.programs[idx] = progObj;
+      else state.programs.push(progObj);
+
+      const fb = document.getElementById("adminFeedback");
+      fb.textContent = "වැඩසටහන සාර්ථකව සේව් කරන ලදී!";
+      fb.classList.remove("hidden");
+
+      resetProgramForm();
+      renderAdminPrograms();
+      renderAdminFilterSelect();
+    }
+
+    function editProgram(progId) {
+      const p = state.programs.find(item => String(item.id) === String(progId));
+      if (!p) return;
+      document.getElementById("editProgId").value = p.id;
+      document.getElementById("progFormTitle").textContent = "වැඩසටහන වෙනස් කරන්න";
+      document.getElementById("inpProgTitle").value = p.title;
+      document.getElementById("inpProgColor").value = p.themeColor || "#0f766e";
+      document.getElementById("inpProgDesc").value = p.description || "";
+      document.getElementById("itemBuilderList").innerHTML = "";
+      (p.items || []).forEach(it => addBuilderItemRow(it));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function deleteProgram(progId) {
+      if (!confirm("මෙම වැඩසටහන මකා දැමීමට අවශ්‍ය බව ස්ථිරද?")) return;
+      await fetch(SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "deleteProgram", id: progId })
+      });
+      state.programs = state.programs.filter(p => String(p.id) !== String(progId));
+      renderAdminPrograms();
+      renderAdminFilterSelect();
+    }
+
+    function renderAdminPrograms() {
+      const wrap = document.getElementById("adminProgramsList");
+      if (state.programs.length === 0) {
+        wrap.innerHTML = `<p style="color:var(--muted);">වැඩසටහන් නොමැත.</p>`;
+        return;
+      }
+      wrap.innerHTML = state.programs.map(p => {
+        const link = getProgramLink(p.id);
+        const itemTags = (p.items || []).map(i => `${i.emoji || "📦"} ${i.name}`).join(" | ");
+        return `
+          <div class="item-card">
+            <div class="item-top">
+              <span>${escapeHtml(p.title)}</span>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button class="btn btn-wa btn-sm" onclick="shareSpecificProgramWhatsApp('${p.id}')">Send Link WhatsApp</button>
+                <button class="btn btn-outline btn-sm" onclick="copyText('${link}')">Copy Link</button>
+                <button class="btn btn-outline btn-sm" onclick="editProgram('${p.id}')">Edit</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteProgram('${p.id}')">Delete</button>
+              </div>
+            </div>
+            <div style="font-size:12px; color:var(--muted);">අයිතම: ${escapeHtml(itemTags || "-")}</div>
+            <div class="link-box">${escapeHtml(link)}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function shareSpecificProgramWhatsApp(progId) {
+      const p = state.programs.find(item => String(item.id) === String(progId));
+      if (!p) return;
+      const msg = `*${p.title}*\n${p.description || ""}\n\nපහත Link එක මඟින් ඔබගේ පරිත්‍යාග විස්තර ඇතුළත් කරන්න:\n${getProgramLink(p.id)}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
+    }
+
+    function renderAdminFilterSelect() {
+      const sel = document.getElementById("adminFilterProgSelect");
+      const cur = sel.value;
+      sel.innerHTML = `<option value="">සියලුම වැඩසටහන්</option>` + state.programs.map(p =>
+        `<option value="${p.id}">${escapeHtml(p.title)}</option>`
+      ).join("");
+      if (cur) sel.value = cur;
+    }
+
+    function renderAdminDonations() {
+      const selectedProgId = document.getElementById("adminFilterProgSelect").value;
+      const prog = state.programs.find(p => String(p.id) === String(selectedProgId));
+      const filtered = selectedProgId
+        ? state.donations.filter(d => String(d.programId) === String(selectedProgId))
+        : state.donations;
+
+      const totals = computeTotals(prog || { items: collectAllUniqueItems() }, filtered);
+      let sumHtml = `
+        <div class="stat-box">
+          <div class="stat-num">${filtered.length}</div>
+          <div class="stat-label">පරිත්‍යාගශීලීන්</div>
+        </div>
+      `;
+      Object.values(totals).forEach(t => {
+        sumHtml += `
+          <div class="stat-box">
+            <div class="stat-num">${t.count}</div>
+            <div class="stat-label">${t.emoji} ${t.name}</div>
+          </div>
+        `;
+      });
+      document.getElementById("adminSummaryGrid").innerHTML = sumHtml;
+
+      const tbody = document.getElementById("adminDonationsBody");
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--muted);">වාර්තා නොමැත.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((d, idx) => {
+        const q = d.quantities || {};
+        const qtyStr = Object.entries(q)
+          .filter(([, v]) => Number(v) > 0)
+          .map(([k, v]) => `${findItemNameById(k)}: ${v}`)
+          .join(", ");
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td><strong>${escapeHtml(d.donorName)}</strong></td>
+            <td>${escapeHtml(d.phone || "")}</td>
+            <td>${escapeHtml(d.whatsapp || "")}</td>
+            <td>${escapeHtml(qtyStr || "-")}</td>
+            <td>${escapeHtml(d.note || "-")}</td>
+            <td><button class="btn btn-danger btn-sm" onclick="deleteDonationRecord('${d.id}')">Delete</button></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function collectAllUniqueItems() {
+      const map = {};
+      state.programs.forEach(p => (p.items || []).forEach(it => { map[it.id] = it; }));
+      return Object.values(map);
+    }
+
+    function findItemNameById(id) {
+      for (const p of state.programs) {
+        const found = (p.items || []).find(it => String(it.id) === String(id));
+        if (found) return found.name;
+      }
+      return id;
+    }
+
+    async function deleteDonationRecord(donId) {
+      if (!confirm("මෙම පරිත්‍යාග වාර්තාව මකා දැමීමට අවශ්‍යද?")) return;
+      await fetch(SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "deleteDonation", id: donId })
+      });
+      state.donations = state.donations.filter(d => String(d.id) !== String(donId));
+      renderAdminDonations();
+    }
+
+    function sendAdminSummaryToWhatsApp() {
+      const selectedProgId = document.getElementById("adminFilterProgSelect").value;
+      const prog = state.programs.find(p => String(p.id) === String(selectedProgId));
+      const filtered = selectedProgId
+        ? state.donations.filter(d => String(d.programId) === String(selectedProgId))
+        : state.donations;
+      const msg = buildSummaryMessage(prog, filtered, null);
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
+    }
+
+    function copyText(txt) {
+      navigator.clipboard.writeText(txt);
+      alert("Link එක Copy කරන ලදී!");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    resetProgramForm();
+    loadData();
+  </script>
+</body>
+</html>
