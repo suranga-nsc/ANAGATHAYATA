@@ -82,6 +82,7 @@
 
     .hidden { display: none !important; }
     .status-msg { font-size: 13px; padding: 10px 12px; border-radius: 10px; margin-top: 10px; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .warn-msg { font-size: 13px; padding: 10px 12px; border-radius: 10px; margin-top: 10px; background: #fffbeb; color: #92400e; border: 1px solid #fcd34d; }
     .link-box { background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 10px; padding: 10px; font-size: 12px; word-break: break-all; margin-top: 8px; }
   </style>
 </head>
@@ -92,7 +93,7 @@
       <div class="top-bar">
         <span class="badge" id="modeBadge">පරිත්‍යාග පෝරමය</span>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn btn-wa btn-sm" onclick="shareCurrentProgramWhatsApp()">WhatsApp Share</button>
+          <button class="btn btn-wa btn-sm" id="topWaShareBtn" onclick="shareCurrentProgramWhatsApp()">WhatsApp Share</button>
           <button class="btn btn-ghost btn-sm" id="adminBtn" onclick="openAdminLogin()">Admin Panel</button>
           <button class="btn btn-ghost btn-sm hidden" id="exitAdminBtn" onclick="exitAdminMode()">Exit Admin</button>
         </div>
@@ -162,6 +163,22 @@
 
     <!-- ADMIN VIEW -->
     <div id="adminView" class="hidden">
+      <!-- URL SAVE BOX (Admin Panel Only) -->
+      <div class="card">
+        <div class="card-title">
+          <span>Google Apps Script Web App URL සැකසීම</span>
+        </div>
+        <div class="field">
+          <label>Apps Script Web App URL (Google Sheet එකට සම්බන්ධ Link එක)</label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input type="url" id="inpScriptUrl" placeholder="https://script.google.com/macros/s/....../exec" style="flex:1; min-width:240px;" />
+            <button class="btn btn-primary" onclick="saveScriptUrlFromAdmin()">Save URL</button>
+            <button class="btn btn-outline" onclick="loadData()">Reload Sheet</button>
+          </div>
+        </div>
+        <div id="urlStatusBox" class="warn-msg hidden"></div>
+      </div>
+
       <div class="tabs">
         <button class="tab-btn active" id="tabProgramsBtn" onclick="switchAdminTab('programs')">වැඩසටහන් (Programs)</button>
         <button class="tab-btn" id="tabDonationsBtn" onclick="switchAdminTab('donations')">පරිත්‍යාග වාර්තා (Donations)</button>
@@ -251,9 +268,20 @@
   </div>
 
   <script>
-    // ඔබේ Google Apps Script Web App URL එක මෙහි ඇතුළත් කරන්න
-    const SCRIPT_URL = "PASTE_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE";
+    const DEFAULT_SCRIPT_URL = "";
+    const STORAGE_URL_KEY = "nsc_donation_script_url_v1";
     const ADMIN_PIN = "40218";
+
+    function getScriptUrl() {
+      const saved = localStorage.getItem(STORAGE_URL_KEY);
+      if (saved && saved.trim()) return saved.trim();
+      if (DEFAULT_SCRIPT_URL && !DEFAULT_SCRIPT_URL.includes("PASTE_YOUR")) return DEFAULT_SCRIPT_URL.trim();
+      return "";
+    }
+
+    function setScriptUrl(url) {
+      localStorage.setItem(STORAGE_URL_KEY, (url || "").trim());
+    }
 
     let state = {
       programs: [],
@@ -280,26 +308,54 @@
       document.documentElement.style.setProperty("--primary-dark", color);
     }
 
+    function updateUrlStatusBox() {
+      const box = document.getElementById("urlStatusBox");
+      const url = getScriptUrl();
+      if (!url) {
+        box.className = "warn-msg";
+        box.textContent = "Google Apps Script Web App URL තවම සේව් කර නැත. ඉහත කොටුවේ URL එක ඇතුළත් කර 'Save URL' ඔබන්න.";
+        box.classList.remove("hidden");
+      } else {
+        box.className = "status-msg";
+        box.textContent = "URL සේව් කර ඇත: " + url;
+        box.classList.remove("hidden");
+      }
+    }
+
+    function saveScriptUrlFromAdmin() {
+      const val = document.getElementById("inpScriptUrl").value.trim();
+      if (!val) return alert("කරුණාකර වලංගු Web App URL එකක් ඇතුළත් කරන්න.");
+      setScriptUrl(val);
+      updateUrlStatusBox();
+      loadData();
+    }
+
     async function loadData() {
       document.getElementById("loadingBox").classList.remove("hidden");
       const urlProg = getUrlProgramId();
+      const scriptUrl = getScriptUrl();
 
-      try {
-        const res = await fetch(`${SCRIPT_URL}?action=getAll`);
-        const data = await res.json();
-        if (data.ok) {
-          state.programs = data.programs || [];
-          state.donations = data.donations || [];
+      document.getElementById("inpScriptUrl").value = scriptUrl;
+      updateUrlStatusBox();
+
+      if (scriptUrl) {
+        try {
+          const res = await fetch(`${scriptUrl}?action=getAll`);
+          const data = await res.json();
+          if (data.ok) {
+            state.programs = data.programs || [];
+            state.donations = data.donations || [];
+          }
+        } catch (err) {
+          console.error(err);
         }
-      } catch (err) {
-        console.error(err);
       }
 
       document.getElementById("loadingBox").classList.add("hidden");
 
       if (urlProg) {
         const found = state.programs.find(p => String(p.id) === String(urlProg));
-        state.activeProgramId = found ? found.id : (state.programs[0] ? state.programs[0].id : null);
+        state.activeProgramId = found ? found.id : null;
       } else {
         state.activeProgramId = state.programs[0] ? state.programs[0].id : null;
       }
@@ -308,20 +364,28 @@
     }
 
     function renderView() {
+      const urlProg = getUrlProgramId();
       const prog = state.programs.find(p => String(p.id) === String(state.activeProgramId));
+
       if (prog) {
         document.getElementById("progTitle").textContent = prog.title;
         document.getElementById("progDesc").textContent = prog.description || "";
         applyThemeColor(prog.themeColor);
-      } else {
+      } else if (urlProg) {
         document.getElementById("progTitle").textContent = "වැඩසටහනක් සොයාගත නොහැක";
-        document.getElementById("progDesc").textContent = "";
+        document.getElementById("progDesc").textContent = getScriptUrl()
+          ? "මෙම Program ID එකට අදාළ වැඩසටහන Sheet එකේ නොමැත හෝ මකා දමා ඇත."
+          : "Google Apps Script URL එක තවම සකසා නැත.";
+      } else {
+        document.getElementById("progTitle").textContent = "පරිත්‍යාග වැඩසටහන";
+        document.getElementById("progDesc").textContent = "වැඩසටහන් සැකසීමට Admin Panel වෙත පිවිසෙන්න.";
       }
 
       if (state.isAdmin) {
         document.getElementById("modeBadge").textContent = "Admin Panel";
         document.getElementById("adminBtn").classList.add("hidden");
         document.getElementById("exitAdminBtn").classList.remove("hidden");
+        document.getElementById("topWaShareBtn").classList.add("hidden");
         document.getElementById("donorView").classList.add("hidden");
         document.getElementById("adminView").classList.remove("hidden");
         renderAdminPrograms();
@@ -331,9 +395,10 @@
         document.getElementById("modeBadge").textContent = "පරිත්‍යාග පෝරමය";
         document.getElementById("adminBtn").classList.remove("hidden");
         document.getElementById("exitAdminBtn").classList.add("hidden");
+        document.getElementById("topWaShareBtn").classList.toggle("hidden", !prog);
         document.getElementById("adminView").classList.add("hidden");
-        document.getElementById("donorView").classList.remove("hidden");
-        renderDonorView(prog);
+        document.getElementById("donorView").classList.toggle("hidden", !prog);
+        if (prog) renderDonorView(prog);
       }
     }
 
@@ -463,6 +528,11 @@
     }
 
     async function submitDonation(openWaAfter) {
+      const scriptUrl = getScriptUrl();
+      if (!scriptUrl) {
+        return alert("Google Apps Script URL එක තවම සකසා නැත. Admin Panel වෙත ගොස් URL එක සේව් කරන්න.");
+      }
+
       const name = document.getElementById("donorName").value.trim();
       const phone = document.getElementById("donorPhone").value.trim();
       const note = document.getElementById("donorNote").value.trim();
@@ -493,7 +563,7 @@
         note
       };
 
-      await fetch(SCRIPT_URL, {
+      await fetch(scriptUrl, {
         method: "POST",
         mode: "no-cors",
         headers: { "Content-Type": "application/json" },
@@ -582,6 +652,11 @@
     }
 
     async function saveProgramFromAdmin() {
+      const scriptUrl = getScriptUrl();
+      if (!scriptUrl) {
+        return alert("කරුණාකර පළමුව ඉහත 'Google Apps Script Web App URL' කොටුවේ URL එක ඇතුළත් කර 'Save URL' ඔබන්න.");
+      }
+
       const title = document.getElementById("inpProgTitle").value.trim();
       if (!title) return alert("කරුණාකර වැඩසටහනේ නම ඇතුළත් කරන්න.");
 
@@ -601,7 +676,7 @@
 
       const progObj = { id: progId, title, themeColor, description, items };
 
-      await fetch(SCRIPT_URL, {
+      await fetch(scriptUrl, {
         method: "POST",
         mode: "no-cors",
         headers: { "Content-Type": "application/json" },
@@ -635,8 +710,10 @@
     }
 
     async function deleteProgram(progId) {
+      const scriptUrl = getScriptUrl();
+      if (!scriptUrl) return alert("Apps Script URL සකසා නැත.");
       if (!confirm("මෙම වැඩසටහන මකා දැමීමට අවශ්‍ය බව ස්ථිරද?")) return;
-      await fetch(SCRIPT_URL, {
+      await fetch(scriptUrl, {
         method: "POST",
         mode: "no-cors",
         headers: { "Content-Type": "application/json" },
@@ -755,8 +832,10 @@
     }
 
     async function deleteDonationRecord(donId) {
+      const scriptUrl = getScriptUrl();
+      if (!scriptUrl) return alert("Apps Script URL සකසා නැත.");
       if (!confirm("මෙම පරිත්‍යාග වාර්තාව මකා දැමීමට අවශ්‍යද?")) return;
-      await fetch(SCRIPT_URL, {
+      await fetch(scriptUrl, {
         method: "POST",
         mode: "no-cors",
         headers: { "Content-Type": "application/json" },
