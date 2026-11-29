@@ -108,9 +108,9 @@
       <p id="progDesc" style="margin:0; font-size:13px; opacity:0.92;"></p>
 
       <div class="nav-pills" id="donorQuickNav">
-        <button type="button" class="nav-pill" onclick="jumpToSection('donorFormCard')">පරිත්‍යාග ඇතුළත් කරන්න</button>
-        <button type="button" class="nav-pill" onclick="jumpToSection('donorSummaryCard')">සම්පූර්ණ එකතුව</button>
-        <button type="button" class="nav-pill" onclick="jumpToSection('donorListCard')">පරිත්‍යාග ලැයිස්තුව</button>
+        <button type="button" class="nav-pill" onclick="reloadAndJump('donorFormCard')">පරිත්‍යාග ඇතුළත් කරන්න</button>
+        <button type="button" class="nav-pill" onclick="reloadAndJump('donorSummaryCard')">සම්පූර්ණ එකතුව</button>
+        <button type="button" class="nav-pill" onclick="reloadAndJump('donorListCard')">පරිත්‍යාග ලැයිස්තුව</button>
       </div>
     </div>
   </header>
@@ -261,7 +261,7 @@
 
   <script>
     const ADMIN_PIN = "40218";
-    const STORAGE_KEY = "nsc_anagathayata_smart_state_v2";
+    const STORAGE_KEY = "nsc_anagathayata_short_url_v1";
 
     const DEFAULT_PROGRAMS = [
       {
@@ -288,39 +288,9 @@
       draftQuantities: {}
     };
 
-    function encodeData(obj) {
-      const jsonStr = JSON.stringify(obj);
-      const bytes = new TextEncoder().encode(jsonStr);
-      let bin = "";
-      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-    }
-
-    function decodeData(b64Url) {
-      if (!b64Url) return null;
-      let b64 = b64Url.replace(/-/g, "+").replace(/_/g, "/");
-      while (b64.length % 4) b64 += "=";
-      const bin = atob(b64);
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      const jsonStr = new TextDecoder().decode(bytes);
-      return JSON.parse(jsonStr);
-    }
-
     function getUrlProgramId() {
       const params = new URLSearchParams(window.location.search);
       return params.get("program") || "";
-    }
-
-    function getHashPayload() {
-      const h = window.location.hash || "";
-      const match = h.match(/d=([^&]+)/);
-      if (!match) return null;
-      try {
-        return decodeData(match[1]);
-      } catch (e) {
-        return null;
-      }
     }
 
     function saveLocalState() {
@@ -345,18 +315,11 @@
       } catch (e) {}
     }
 
-    function getProgramLink(progId, includeDonations = true) {
+    function getShortProgramLink(progId) {
       const url = new URL(window.location.href);
+      url.search = "";
+      url.hash = "";
       url.searchParams.set("program", progId);
-      const prog = state.programs.find(p => String(p.id) === String(progId));
-      const progDonations = includeDonations
-        ? state.donations.filter(d => String(d.programId) === String(progId))
-        : [];
-      const payload = {
-        p: prog || null,
-        d: progDonations
-      };
-      url.hash = "d=" + encodeData(payload);
       return url.toString();
     }
 
@@ -366,33 +329,17 @@
       document.documentElement.style.setProperty("--primary-dark", color);
     }
 
-    function jumpToSection(id) {
-      const el = document.getElementById(id);
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    function reloadAndJump(sectionId) {
+      const url = new URL(window.location.href);
+      url.hash = sectionId;
+      window.location.href = url.toString();
+      window.location.reload();
     }
 
     function initApp() {
       loadLocalState();
       const urlProg = getUrlProgramId();
-      const hashPayload = getHashPayload();
-
-      state.isProgramLinkView = Boolean(urlProg || hashPayload);
-
-      if (hashPayload && hashPayload.p && hashPayload.p.id) {
-        const idx = state.programs.findIndex(p => String(p.id) === String(hashPayload.p.id));
-        if (idx >= 0) state.programs[idx] = hashPayload.p;
-        else state.programs.push(hashPayload.p);
-
-        if (Array.isArray(hashPayload.d)) {
-          const existingIds = new Set(state.donations.map(x => String(x.id)));
-          hashPayload.d.forEach(item => {
-            if (!existingIds.has(String(item.id))) {
-              state.donations.push(item);
-            }
-          });
-        }
-        saveLocalState();
-      }
+      state.isProgramLinkView = Boolean(urlProg);
 
       if (urlProg) {
         const found = state.programs.find(p => String(p.id) === String(urlProg));
@@ -402,6 +349,13 @@
       }
 
       renderView();
+
+      if (window.location.hash) {
+        const target = document.getElementById(window.location.hash.substring(1));
+        if (target) {
+          setTimeout(() => target.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
+        }
+      }
     }
 
     function renderView() {
@@ -555,8 +509,8 @@
 
       if (prog) {
         lines.push(``);
-        lines.push(`සම්බන්ධ වීමට / දත්ත ඇතුළත් කිරීමට Link එක:`);
-        lines.push(getProgramLink(prog.id, true));
+        lines.push(`Link එක:`);
+        lines.push(getShortProgramLink(prog.id));
       }
       return lines.join("\n");
     }
@@ -595,9 +549,6 @@
       state.donations.push(newDonation);
       saveLocalState();
 
-      const updatedLink = getProgramLink(prog.id, true);
-      window.history.replaceState(null, "", updatedLink);
-
       state.draftQuantities = {};
       document.getElementById("donorName").value = "";
       document.getElementById("donorPhone").value = "";
@@ -626,7 +577,7 @@
     function shareCurrentProgramWhatsApp() {
       const prog = state.programs.find(p => String(p.id) === String(state.activeProgramId));
       if (!prog) return;
-      const msg = `*${prog.title}*\n${prog.description || ""}\n\nපහත Link එක මඟින් ඔබගේ පරිත්‍යාග විස්තර ඇතුළත් කරන්න:\n${getProgramLink(prog.id, true)}`;
+      const msg = `*${prog.title}*\n${prog.description || ""}\n\nපහත Link එක මඟින් ඔබගේ පරිත්‍යාග විස්තර ඇතුළත් කරන්න:\n${getShortProgramLink(prog.id)}`;
       window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
     }
 
@@ -742,7 +693,7 @@
         return;
       }
       wrap.innerHTML = state.programs.map(p => {
-        const link = getProgramLink(p.id, true);
+        const link = getShortProgramLink(p.id);
         const itemTags = (p.items || []).map(i => `${i.emoji || "📦"} ${i.name}`).join(" | ");
         return `
           <div class="item-card">
@@ -765,7 +716,7 @@
     function shareSpecificProgramWhatsApp(progId) {
       const p = state.programs.find(item => String(item.id) === String(progId));
       if (!p) return;
-      const msg = `*${p.title}*\n${p.description || ""}\n\nපහත Link එක මඟින් ඔබගේ පරිත්‍යාග විස්තර ඇතුළත් කරන්න:\n${getProgramLink(p.id, true)}`;
+      const msg = `*${p.title}*\n${p.description || ""}\n\nපහත Link එක මඟින් ඔබගේ පරිත්‍යාග විස්තර ඇතුළත් කරන්න:\n${getShortProgramLink(p.id)}`;
       window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
     }
 
