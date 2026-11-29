@@ -17,6 +17,10 @@
     }
     * { box-sizing: border-box; font-family: "Noto Sans Sinhala", system-ui, -apple-system, sans-serif; scroll-behavior: smooth; }
     body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 36px; }
+
+    .banner-wrap { width: 100%; max-height: 220px; overflow: hidden; background: #0f172a; }
+    .banner-img { width: 100%; height: 220px; object-fit: cover; display: block; }
+
     .header {
       background: linear-gradient(135deg, var(--primary), var(--primary-dark));
       color: #fff; padding: 18px 16px; box-shadow: 0 4px 14px rgba(15,23,42,0.12);
@@ -24,6 +28,13 @@
     .header-inner { max-width: 960px; margin: 0 auto; }
     .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
     .badge { background: rgba(255,255,255,0.18); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+
+    .prog-hero { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+    .profile-pic {
+      width: 58px; height: 58px; border-radius: 50%; object-fit: cover;
+      border: 2px solid rgba(255,255,255,0.85); background: rgba(255,255,255,0.2); flex-shrink: 0;
+    }
+
     .btn {
       border: none; border-radius: 10px; padding: 10px 14px; font-size: 14px; font-weight: 600;
       cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: 0.15s;
@@ -77,6 +88,9 @@
     }
     .qty-input { width: 76px !important; text-align: center; font-weight: 700; }
 
+    .gallery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 10px; }
+    .gallery-thumb { width: 100%; height: 130px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); }
+
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; }
@@ -90,22 +104,46 @@
     .status-msg { font-size: 13px; padding: 10px 12px; border-radius: 10px; margin-top: 10px; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
     .link-box { background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 10px; padding: 10px; font-size: 12px; word-break: break-all; margin-top: 8px; }
     .footer { max-width: 960px; margin: 20px auto 0; padding: 12px 14px; text-align: center; font-size: 13px; font-weight: 600; color: var(--muted); }
+
+    @page {
+      size: A4 portrait;
+      margin: 12mm;
+    }
+    @media print {
+      body { background: #fff; padding: 0; font-size: 12px; }
+      .banner-wrap, .top-bar, .nav-pills, .tabs, .btn, #adminProgramsTab, #donorFormCard, .no-print { display: none !important; }
+      .header { background: #fff !important; color: #000 !important; box-shadow: none !important; padding: 0 0 10px !important; border-bottom: 2px solid #000; }
+      .container { max-width: 100%; margin: 10px 0 0; padding: 0; }
+      .card { border: 1px solid #cbd5e1; box-shadow: none; break-inside: avoid; padding: 12px; margin-bottom: 10px; }
+      .footer { margin-top: 10px; color: #000; }
+    }
   </style>
 </head>
 <body>
+
+  <div class="banner-wrap hidden" id="bannerWrap">
+    <img id="progBannerImg" class="banner-img" alt="Banner" />
+  </div>
 
   <header class="header" id="mainHeader">
     <div class="header-inner">
       <div class="top-bar">
         <span class="badge" id="modeBadge">පරිත්‍යාග පෝරමය</span>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-ghost btn-sm" id="galleryBtn" onclick="openGalleryModal()">Gallery</button>
           <button class="btn btn-wa btn-sm" id="topWaShareBtn" onclick="shareCurrentProgramWhatsApp()">WhatsApp Share</button>
           <button class="btn btn-ghost btn-sm" id="adminBtn" onclick="openAdminLogin()">Admin Panel</button>
           <button class="btn btn-ghost btn-sm hidden" id="exitAdminBtn" onclick="exitAdminMode()">Exit Admin</button>
         </div>
       </div>
-      <h1 id="progTitle" style="margin:0 0 6px; font-size:21px;">පූරණය වෙමින් පවතී...</h1>
-      <p id="progDesc" style="margin:0; font-size:13px; opacity:0.92;"></p>
+
+      <div class="prog-hero">
+        <img id="progProfileImg" class="profile-pic hidden" alt="Profile" />
+        <div>
+          <h1 id="progTitle" style="margin:0 0 4px; font-size:21px;">පූරණය වෙමින් පවතී...</h1>
+          <p id="progDesc" style="margin:0; font-size:13px; opacity:0.92;"></p>
+        </div>
+      </div>
 
       <div class="nav-pills" id="donorQuickNav">
         <button type="button" class="nav-pill" onclick="reloadAndJump('donorFormCard')">පරිත්‍යාග ඇතුළත් කරන්න</button>
@@ -116,6 +154,15 @@
   </header>
 
   <div class="container">
+    <!-- GALLERY SECTION (Toggled via Gallery button) -->
+    <div class="card hidden" id="galleryCard">
+      <div class="card-title">
+        <span>වැඩසටහන් ඡායාරූප ගැලරිය (Gallery)</span>
+        <button class="btn btn-outline btn-sm" onclick="closeGalleryModal()">Close</button>
+      </div>
+      <div class="gallery-grid" id="galleryGrid"></div>
+    </div>
+
     <!-- DONOR VIEW (Single Program Only) -->
     <div id="donorView" class="hidden">
       <div class="card" id="donorFormCard">
@@ -175,7 +222,7 @@
     <div id="adminView" class="hidden">
       <div class="tabs">
         <button class="tab-btn active" id="tabProgramsBtn" onclick="switchAdminTab('programs')">වැඩසටහන් (Programs)</button>
-        <button class="tab-btn" id="tabDonationsBtn" onclick="switchAdminTab('donations')">පරිත්‍යාග වාර්තා (Donations)</button>
+        <button class="tab-btn" id="tabDonationsBtn" onclick="switchAdminTab('donations')">පරිත්‍යාග වාර්තා & A4 Print</button>
       </div>
 
       <div id="adminProgramsTab">
@@ -195,9 +242,31 @@
               <input type="color" id="inpProgColor" value="#0f766e" style="height:42px; padding:4px;" />
             </div>
           </div>
+
+          <div class="form-grid" style="margin-top:10px;">
+            <div class="field">
+              <label>Banner Image URL (හෝ File තෝරන්න)</label>
+              <input type="text" id="inpBannerUrl" placeholder="https://... (Banner Link)" />
+              <input type="file" accept="image/*" style="margin-top:6px;" onchange="handleImageFile(this, 'inpBannerUrl')" />
+            </div>
+            <div class="field">
+              <label>Profile Picture URL (හෝ File තෝරන්න)</label>
+              <input type="text" id="inpProfileUrl" placeholder="https://... (Profile Pic Link)" />
+              <input type="file" accept="image/*" style="margin-top:6px;" onchange="handleImageFile(this, 'inpProfileUrl')" />
+            </div>
+          </div>
+
           <div class="field" style="margin-top:10px;">
             <label>කෙටි විස්තරය</label>
             <textarea id="inpProgDesc" rows="2" placeholder="වැඩසටහන පිළිබඳ කෙටි විස්තරය..."></textarea>
+          </div>
+
+          <div style="margin-top:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <label style="font-weight:700; font-size:14px;">Gallery Photos (ඡායාරූප)</label>
+              <button class="btn btn-outline btn-sm" onclick="addGalleryRow()">+ Gallery Photo</button>
+            </div>
+            <div id="galleryBuilderList" style="display:flex; flex-direction:column; gap:8px;"></div>
           </div>
 
           <div style="margin-top:14px;">
@@ -221,32 +290,35 @@
       </div>
 
       <div id="adminDonationsTab" class="hidden">
-        <div class="card">
-          <div class="card-title"><span>වැඩසටහන තෝරන්න</span></div>
+        <div class="card no-print">
+          <div class="card-title">
+            <span>වැඩසටහන තෝරන්න & පාලනය</span>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-outline btn-sm" id="togglePhoneBtn" onclick="toggleShowPhones()">Show Phone Numbers</button>
+              <button class="btn btn-primary btn-sm" onclick="printA4Report()">Print A4 Report</button>
+              <button class="btn btn-wa btn-sm" onclick="sendAdminSummaryToWhatsApp()">WhatsApp Summary</button>
+            </div>
+          </div>
           <select id="adminFilterProgSelect" onchange="renderAdminDonations()"></select>
         </div>
 
         <div class="card">
-          <div class="card-title">
-            <span>සම්පූර්ණ එකතුව (Total Summary)</span>
-            <button class="btn btn-wa btn-sm" onclick="sendAdminSummaryToWhatsApp()">WhatsApp Summary</button>
-          </div>
+          <div class="card-title"><span>සම්පූර්ණ එකතුව (Total Summary)</span></div>
           <div class="summary-grid" id="adminSummaryGrid"></div>
         </div>
 
         <div class="card">
-          <div class="card-title"><span>පරිත්‍යාගශීලීන්ගේ ලැයිස්තුව</span></div>
+          <div class="card-title"><span>පරිත්‍යාගශීලීන්ගේ ලැයිස්තුව (A4 Print View)</span></div>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
                   <th>#</th>
                   <th>නම</th>
-                  <th>දුරකථන</th>
-                  <th>WhatsApp</th>
+                  <th>දුරකථන / WhatsApp</th>
                   <th>අයිතම ප්‍රමාණ</th>
                   <th>සටහන</th>
-                  <th>Action</th>
+                  <th class="no-print">Action</th>
                 </tr>
               </thead>
               <tbody id="adminDonationsBody"></tbody>
@@ -261,7 +333,7 @@
 
   <script>
     const ADMIN_PIN = "40218";
-    const STORAGE_KEY = "nsc_anagathayata_short_url_v1";
+    const STORAGE_KEY = "nsc_anagathayata_full_v1";
 
     const DEFAULT_PROGRAMS = [
       {
@@ -269,6 +341,9 @@
         title: "අනාගතයට අත්වැලක් — පාසල් පොත් සහ ලිපිද්‍රව්‍ය පරිත්‍යාග වැඩසටහන",
         themeColor: "#0f766e",
         description: "දුප්පත් අසරණ දරුවන්ගේ අධ්‍යාපන ගමන ශක්තිමත් කිරීම වෙනුවෙන් පාසල් පොත් සහ ලිපිද්‍රව්‍ය එකතු කිරීමේ උදාර වැඩසටහන.",
+        bannerUrl: "",
+        profileUrl: "",
+        gallery: [],
         items: [
           { id: "item_book", name: "පොත් (Books)", emoji: "📘" },
           { id: "item_pencil", name: "පැන්සල් (Pencils)", emoji: "✏️" },
@@ -285,6 +360,7 @@
       activeProgramId: "PROG_1795948639093",
       isAdmin: false,
       isProgramLinkView: false,
+      showPhonesInAdmin: false,
       draftQuantities: {}
     };
 
@@ -329,11 +405,50 @@
       document.documentElement.style.setProperty("--primary-dark", color);
     }
 
+    function maskPhone(phone) {
+      const clean = String(phone || "").trim();
+      if (!clean) return "-";
+      if (clean.length <= 4) return "****";
+      return clean.slice(0, 3) + " *** **" + clean.slice(-2);
+    }
+
     function reloadAndJump(sectionId) {
       const url = new URL(window.location.href);
       url.hash = sectionId;
       window.location.href = url.toString();
       window.location.reload();
+    }
+
+    function handleImageFile(input, targetInputId) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById(targetInputId).value = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function openGalleryModal() {
+      const prog = state.programs.find(p => String(p.id) === String(state.activeProgramId)) || state.programs[0];
+      const photos = (prog && Array.isArray(prog.gallery)) ? prog.gallery : [];
+      const grid = document.getElementById("galleryGrid");
+      if (photos.length === 0) {
+        grid.innerHTML = `<p style="color:var(--muted);">මෙම වැඩසටහනට තවම Gallery ඡායාරූප එක් කර නැත.</p>`;
+      } else {
+        grid.innerHTML = photos.map(url => `<img src="${escapeHtml(url)}" class="gallery-thumb" alt="Gallery Photo" />`).join("");
+      }
+      document.getElementById("galleryCard").classList.remove("hidden");
+      jumpToSection("galleryCard");
+    }
+
+    function closeGalleryModal() {
+      document.getElementById("galleryCard").classList.add("hidden");
+    }
+
+    function jumpToSection(id) {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
     function initApp() {
@@ -365,6 +480,23 @@
         document.getElementById("progTitle").textContent = prog.title;
         document.getElementById("progDesc").textContent = prog.description || "";
         applyThemeColor(prog.themeColor);
+
+        const bannerWrap = document.getElementById("bannerWrap");
+        const bannerImg = document.getElementById("progBannerImg");
+        if (prog.bannerUrl) {
+          bannerImg.src = prog.bannerUrl;
+          bannerWrap.classList.remove("hidden");
+        } else {
+          bannerWrap.classList.add("hidden");
+        }
+
+        const profileImg = document.getElementById("progProfileImg");
+        if (prog.profileUrl) {
+          profileImg.src = prog.profileUrl;
+          profileImg.classList.remove("hidden");
+        } else {
+          profileImg.classList.add("hidden");
+        }
       }
 
       if (state.isAdmin) {
@@ -464,7 +596,7 @@
             <tr>
               <td>${idx + 1}</td>
               <td><strong>${escapeHtml(d.donorName)}</strong></td>
-              <td>${escapeHtml(d.whatsapp || d.phone || "")}</td>
+              <td>${escapeHtml(maskPhone(d.whatsapp || d.phone || ""))}</td>
               <td>${escapeHtml(parts.join(", ") || "-")}</td>
             </tr>
           `;
@@ -503,7 +635,7 @@
           if (c > 0) dParts.push(`${it.name} - ${c}`);
         });
         lines.push(``);
-        lines.push(`නව පරිත්‍යාගය: *${latestDonor.donorName}* (${latestDonor.whatsapp || latestDonor.phone})`);
+        lines.push(`නව පරිත්‍යාගය: *${latestDonor.donorName}*`);
         if (dParts.length) lines.push(`ලබා දෙන ද්‍රව්‍ය: ${dParts.join(", ")}`);
       }
 
@@ -611,9 +743,35 @@
       document.getElementById("progFormTitle").textContent = "නව වැඩසටහනක් එක් කරන්න";
       document.getElementById("inpProgTitle").value = "";
       document.getElementById("inpProgColor").value = "#0f766e";
+      document.getElementById("inpBannerUrl").value = "";
+      document.getElementById("inpProfileUrl").value = "";
       document.getElementById("inpProgDesc").value = "";
+      document.getElementById("galleryBuilderList").innerHTML = "";
       document.getElementById("itemBuilderList").innerHTML = "";
       addBuilderItemRow({ id: "item_" + Date.now(), name: "පොත් (Books)", emoji: "📘" });
+    }
+
+    function addGalleryRow(url = "") {
+      const div = document.createElement("div");
+      div.className = "gallery-row";
+      div.style.cssText = "display:flex; gap:8px; align-items:center; flex-wrap:wrap;";
+      div.innerHTML = `
+        <input type="text" class="g-url" value="${escapeHtml(url)}" placeholder="ඡායාරූප Link එක..." style="flex:1; min-width:180px;" />
+        <input type="file" accept="image/*" style="max-width:170px;" onchange="handleGalleryFile(this)" />
+        <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">Delete</button>
+      `;
+      document.getElementById("galleryBuilderList").appendChild(div);
+    }
+
+    function handleGalleryFile(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const row = input.closest(".gallery-row");
+        if (row) row.querySelector(".g-url").value = reader.result;
+      };
+      reader.readAsDataURL(file);
     }
 
     function addBuilderItemRow(item = {}) {
@@ -637,7 +795,15 @@
       const existingId = document.getElementById("editProgId").value;
       const progId = existingId || ("PROG_" + Date.now());
       const themeColor = document.getElementById("inpProgColor").value;
+      const bannerUrl = document.getElementById("inpBannerUrl").value.trim();
+      const profileUrl = document.getElementById("inpProfileUrl").value.trim();
       const description = document.getElementById("inpProgDesc").value.trim();
+
+      const gallery = [];
+      document.querySelectorAll("#galleryBuilderList .gallery-row").forEach(row => {
+        const u = row.querySelector(".g-url").value.trim();
+        if (u) gallery.push(u);
+      });
 
       const items = [];
       document.querySelectorAll("#itemBuilderList .builder-row").forEach(row => {
@@ -648,13 +814,14 @@
         }
       });
 
-      const progObj = { id: progId, title, themeColor, description, items };
+      const progObj = { id: progId, title, themeColor, bannerUrl, profileUrl, description, gallery, items };
       const idx = state.programs.findIndex(p => String(p.id) === String(progId));
       if (idx >= 0) state.programs[idx] = progObj;
       else state.programs.push(progObj);
 
       state.activeProgramId = progId;
       saveLocalState();
+      renderView();
 
       const fb = document.getElementById("adminFeedback");
       fb.textContent = "වැඩසටහන සාර්ථකව සේව් කරන ලදී!";
@@ -672,7 +839,11 @@
       document.getElementById("progFormTitle").textContent = "වැඩසටහන වෙනස් කරන්න";
       document.getElementById("inpProgTitle").value = p.title;
       document.getElementById("inpProgColor").value = p.themeColor || "#0f766e";
+      document.getElementById("inpBannerUrl").value = p.bannerUrl || "";
+      document.getElementById("inpProfileUrl").value = p.profileUrl || "";
       document.getElementById("inpProgDesc").value = p.description || "";
+      document.getElementById("galleryBuilderList").innerHTML = "";
+      (p.gallery || []).forEach(g => addGalleryRow(g));
       document.getElementById("itemBuilderList").innerHTML = "";
       (p.items || []).forEach(it => addBuilderItemRow(it));
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -729,6 +900,18 @@
       if (cur) sel.value = cur;
     }
 
+    function toggleShowPhones() {
+      state.showPhonesInAdmin = !state.showPhonesInAdmin;
+      document.getElementById("togglePhoneBtn").textContent = state.showPhonesInAdmin
+        ? "Hide Phone Numbers"
+        : "Show Phone Numbers";
+      renderAdminDonations();
+    }
+
+    function printA4Report() {
+      window.print();
+    }
+
     function renderAdminDonations() {
       const selectedProgId = document.getElementById("adminFilterProgSelect").value;
       const prog = state.programs.find(p => String(p.id) === String(selectedProgId));
@@ -755,7 +938,7 @@
 
       const tbody = document.getElementById("adminDonationsBody");
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--muted);">වාර්තා නොමැත.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--muted);">වාර්තා නොමැත.</td></tr>`;
         return;
       }
 
@@ -765,15 +948,16 @@
           .filter(([, v]) => Number(v) > 0)
           .map(([k, v]) => `${findItemNameById(k)}: ${v}`)
           .join(", ");
+        const rawPhone = d.whatsapp || d.phone || "";
+        const displayPhone = state.showPhonesInAdmin ? rawPhone : maskPhone(rawPhone);
         return `
           <tr>
             <td>${idx + 1}</td>
             <td><strong>${escapeHtml(d.donorName)}</strong></td>
-            <td>${escapeHtml(d.phone || "")}</td>
-            <td>${escapeHtml(d.whatsapp || "")}</td>
+            <td>${escapeHtml(displayPhone)}</td>
             <td>${escapeHtml(qtyStr || "-")}</td>
             <td>${escapeHtml(d.note || "-")}</td>
-            <td><button class="btn btn-danger btn-sm" onclick="deleteDonationRecord('${d.id}')">Delete</button></td>
+            <td class="no-print"><button class="btn btn-danger btn-sm" onclick="deleteDonationRecord('${d.id}')">Delete</button></td>
           </tr>
         `;
       }).join("");
