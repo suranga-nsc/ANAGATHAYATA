@@ -156,7 +156,6 @@
   <div class="container">
     <div id="loadingBanner" class="card">Google Sheet සමඟ සම්බන්ධ වෙමින් දත්ත ලබා ගනිමින් පවතී...</div>
 
-    <!-- GALLERY SECTION -->
     <div class="card hidden" id="galleryCard">
       <div class="card-title">
         <span>වැඩසටහන් ඡායාරූප ගැලරිය (Gallery)</span>
@@ -165,7 +164,6 @@
       <div class="gallery-grid" id="galleryGrid"></div>
     </div>
 
-    <!-- DONOR VIEW (Single Program Only) -->
     <div id="donorView" class="hidden">
       <div class="card" id="donorFormCard">
         <div class="card-title"><span>ඔබට ලබා දිය හැකි පරිත්‍යාග ඇතුළත් කරන්න</span></div>
@@ -220,7 +218,6 @@
       </div>
     </div>
 
-    <!-- ADMIN VIEW -->
     <div id="adminView" class="hidden">
       <div class="tabs">
         <button class="tab-btn active" id="tabProgramsBtn" onclick="switchAdminTab('programs')">වැඩසටහන් (Programs)</button>
@@ -332,7 +329,7 @@
   <footer class="footer">Created by M.A. Suranga</footer>
 
   <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyxC_8--_JXzt_3hdjTIvnJggBrrTwo3XTDZC9006QL2qkkBjPxT3heS17LYvm_vVYJ/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx4o2k-ZgZ1UrSbjhkjK3rEpCpW2zDmTnnU9B_TRuj678n0DAJx-bgsgoXT32hjYls9/exec";
     const ADMIN_PIN = "40218";
 
     const DEFAULT_PROGRAMS = [
@@ -715,7 +712,6 @@
       window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
     }
 
-    // ADMIN FUNCTIONS
     function openAdminLogin() {
       if (state.isProgramLinkView) return;
       const pin = prompt("Admin මුරපදය ඇතුළත් කරන්න:");
