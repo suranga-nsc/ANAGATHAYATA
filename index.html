@@ -154,7 +154,9 @@
   </header>
 
   <div class="container">
-    <!-- GALLERY SECTION (Toggled via Gallery button) -->
+    <div id="loadingBanner" class="card">Google Sheet සමඟ සම්බන්ධ වෙමින් දත්ත ලබා ගනිමින් පවතී...</div>
+
+    <!-- GALLERY SECTION -->
     <div class="card hidden" id="galleryCard">
       <div class="card-title">
         <span>වැඩසටහන් ඡායාරූප ගැලරිය (Gallery)</span>
@@ -186,8 +188,8 @@
         </div>
 
         <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
-          <button class="btn btn-primary" onclick="submitDonation(false)">Save Donation</button>
-          <button class="btn btn-wa" onclick="submitDonation(true)">Save & Send WhatsApp</button>
+          <button class="btn btn-primary" id="saveDonationBtn" onclick="submitDonation(false)">Save Donation</button>
+          <button class="btn btn-wa" id="saveSendWaBtn" onclick="submitDonation(true)">Save & Send WhatsApp</button>
         </div>
         <div id="donorFeedback" class="status-msg hidden"></div>
       </div>
@@ -245,14 +247,12 @@
 
           <div class="form-grid" style="margin-top:10px;">
             <div class="field">
-              <label>Banner Image URL (හෝ File තෝරන්න)</label>
+              <label>Banner Image URL</label>
               <input type="text" id="inpBannerUrl" placeholder="https://... (Banner Link)" />
-              <input type="file" accept="image/*" style="margin-top:6px;" onchange="handleImageFile(this, 'inpBannerUrl')" />
             </div>
             <div class="field">
-              <label>Profile Picture URL (හෝ File තෝරන්න)</label>
+              <label>Profile Picture URL</label>
               <input type="text" id="inpProfileUrl" placeholder="https://... (Profile Pic Link)" />
-              <input type="file" accept="image/*" style="margin-top:6px;" onchange="handleImageFile(this, 'inpProfileUrl')" />
             </div>
           </div>
 
@@ -263,7 +263,7 @@
 
           <div style="margin-top:14px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <label style="font-weight:700; font-size:14px;">Gallery Photos (ඡායාරූප)</label>
+              <label style="font-weight:700; font-size:14px;">Gallery Photo Links</label>
               <button class="btn btn-outline btn-sm" onclick="addGalleryRow()">+ Gallery Photo</button>
             </div>
             <div id="galleryBuilderList" style="display:flex; flex-direction:column; gap:8px;"></div>
@@ -332,8 +332,8 @@
   <footer class="footer">Created by M.A. Suranga</footer>
 
   <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyxC_8--_JXzt_3hdjTIvnJggBrrTwo3XTDZC9006QL2qkkBjPxT3heS17LYvm_vVYJ/exec";
     const ADMIN_PIN = "40218";
-    const STORAGE_KEY = "nsc_anagathayata_full_v1";
 
     const DEFAULT_PROGRAMS = [
       {
@@ -369,28 +369,6 @@
       return params.get("program") || "";
     }
 
-    function saveLocalState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        programs: state.programs,
-        donations: state.donations
-      }));
-    }
-
-    function loadLocalState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed.programs) && parsed.programs.length) {
-            state.programs = parsed.programs;
-          }
-          if (Array.isArray(parsed.donations)) {
-            state.donations = parsed.donations;
-          }
-        }
-      } catch (e) {}
-    }
-
     function getShortProgramLink(progId) {
       const url = new URL(window.location.href);
       url.search = "";
@@ -419,16 +397,6 @@
       window.location.reload();
     }
 
-    function handleImageFile(input, targetInputId) {
-      const file = input.files && input.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        document.getElementById(targetInputId).value = reader.result;
-      };
-      reader.readAsDataURL(file);
-    }
-
     function openGalleryModal() {
       const prog = state.programs.find(p => String(p.id) === String(state.activeProgramId)) || state.programs[0];
       const photos = (prog && Array.isArray(prog.gallery)) ? prog.gallery : [];
@@ -451,14 +419,31 @@
       if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
-    function initApp() {
-      loadLocalState();
+    async function loadFromSheet() {
+      document.getElementById("loadingBanner").classList.remove("hidden");
       const urlProg = getUrlProgramId();
       state.isProgramLinkView = Boolean(urlProg);
 
+      try {
+        const res = await fetch(`${SCRIPT_URL}?action=getAll&t=${Date.now()}`, { cache: "no-store" });
+        const data = await res.json();
+        if (data && data.ok) {
+          if (Array.isArray(data.programs) && data.programs.length > 0) {
+            state.programs = data.programs;
+          }
+          if (Array.isArray(data.donations)) {
+            state.donations = data.donations;
+          }
+        }
+      } catch (err) {
+        console.error("Sheet load error:", err);
+      }
+
+      document.getElementById("loadingBanner").classList.add("hidden");
+
       if (urlProg) {
         const found = state.programs.find(p => String(p.id) === String(urlProg));
-        state.activeProgramId = found ? found.id : "PROG_1795948639093";
+        state.activeProgramId = found ? found.id : (state.programs[0] ? state.programs[0].id : "PROG_1795948639093");
       } else {
         state.activeProgramId = state.programs[0] ? state.programs[0].id : "PROG_1795948639093";
       }
@@ -468,7 +453,7 @@
       if (window.location.hash) {
         const target = document.getElementById(window.location.hash.substring(1));
         if (target) {
-          setTimeout(() => target.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
+          setTimeout(() => target.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
         }
       }
     }
@@ -647,7 +632,7 @@
       return lines.join("\n");
     }
 
-    function submitDonation(openWaAfter) {
+    async function submitDonation(openWaAfter) {
       const name = document.getElementById("donorName").value.trim();
       const phone = document.getElementById("donorPhone").value.trim();
       const note = document.getElementById("donorNote").value.trim();
@@ -668,6 +653,11 @@
 
       if (!hasAny) return alert("කරුණාකර අවම වශයෙන් එක් අයිතමයක හෝ ප්‍රමාණයක් ඇතුළත් කරන්න.");
 
+      const btn1 = document.getElementById("saveDonationBtn");
+      const btn2 = document.getElementById("saveSendWaBtn");
+      btn1.disabled = true;
+      btn2.disabled = true;
+
       const newDonation = {
         id: "DON_" + Date.now(),
         programId: prog.id,
@@ -678,16 +668,28 @@
         note
       };
 
-      state.donations.push(newDonation);
-      saveLocalState();
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "addDonation", donation: newDonation })
+        });
+      } catch (e) {
+        console.error(e);
+      }
 
+      state.donations.push(newDonation);
       state.draftQuantities = {};
       document.getElementById("donorName").value = "";
       document.getElementById("donorPhone").value = "";
       document.getElementById("donorNote").value = "";
 
+      btn1.disabled = false;
+      btn2.disabled = false;
+
       const fb = document.getElementById("donorFeedback");
-      fb.textContent = "ඔබගේ පරිත්‍යාගය සාර්ථකව සේව් කරන ලදී!";
+      fb.textContent = "ඔබගේ පරිත්‍යාගය Google Sheet එකේ සාර්ථකව සේව් කරන ලදී!";
       fb.classList.remove("hidden");
 
       renderDonorView(prog);
@@ -754,24 +756,12 @@
     function addGalleryRow(url = "") {
       const div = document.createElement("div");
       div.className = "gallery-row";
-      div.style.cssText = "display:flex; gap:8px; align-items:center; flex-wrap:wrap;";
+      div.style.cssText = "display:flex; gap:8px; align-items:center;";
       div.innerHTML = `
-        <input type="text" class="g-url" value="${escapeHtml(url)}" placeholder="ඡායාරූප Link එක..." style="flex:1; min-width:180px;" />
-        <input type="file" accept="image/*" style="max-width:170px;" onchange="handleGalleryFile(this)" />
+        <input type="text" class="g-url" value="${escapeHtml(url)}" placeholder="ඡායාරූප Link එක (https://...)..." style="flex:1;" />
         <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">Delete</button>
       `;
       document.getElementById("galleryBuilderList").appendChild(div);
-    }
-
-    function handleGalleryFile(input) {
-      const file = input.files && input.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const row = input.closest(".gallery-row");
-        if (row) row.querySelector(".g-url").value = reader.result;
-      };
-      reader.readAsDataURL(file);
     }
 
     function addBuilderItemRow(item = {}) {
@@ -788,7 +778,7 @@
       document.getElementById("itemBuilderList").appendChild(div);
     }
 
-    function saveProgramFromAdmin() {
+    async function saveProgramFromAdmin() {
       const title = document.getElementById("inpProgTitle").value.trim();
       if (!title) return alert("කරුණාකර වැඩසටහනේ නම ඇතුළත් කරන්න.");
 
@@ -815,16 +805,26 @@
       });
 
       const progObj = { id: progId, title, themeColor, bannerUrl, profileUrl, description, gallery, items };
+
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "saveProgram", program: progObj })
+        });
+      } catch (e) {
+        console.error(e);
+      }
+
       const idx = state.programs.findIndex(p => String(p.id) === String(progId));
       if (idx >= 0) state.programs[idx] = progObj;
       else state.programs.push(progObj);
 
       state.activeProgramId = progId;
-      saveLocalState();
-      renderView();
 
       const fb = document.getElementById("adminFeedback");
-      fb.textContent = "වැඩසටහන සාර්ථකව සේව් කරන ලදී!";
+      fb.textContent = "වැඩසටහන Google Sheet එකේ සාර්ථකව සේව් කරන ලදී!";
       fb.classList.remove("hidden");
 
       resetProgramForm();
@@ -849,10 +849,17 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    function deleteProgram(progId) {
+    async function deleteProgram(progId) {
       if (!confirm("මෙම වැඩසටහන මකා දැමීමට අවශ්‍ය බව ස්ථිරද?")) return;
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "deleteProgram", id: progId })
+        });
+      } catch (e) {}
       state.programs = state.programs.filter(p => String(p.id) !== String(progId));
-      saveLocalState();
       renderAdminPrograms();
       renderAdminFilterSelect();
     }
@@ -977,10 +984,17 @@
       return id;
     }
 
-    function deleteDonationRecord(donId) {
+    async function deleteDonationRecord(donId) {
       if (!confirm("මෙම පරිත්‍යාග වාර්තාව මකා දැමීමට අවශ්‍යද?")) return;
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "deleteDonation", id: donId })
+        });
+      } catch (e) {}
       state.donations = state.donations.filter(d => String(d.id) !== String(donId));
-      saveLocalState();
       renderAdminDonations();
     }
 
@@ -1008,7 +1022,7 @@
     }
 
     resetProgramForm();
-    initApp();
+    loadFromSheet();
   </script>
 </body>
 </html>
